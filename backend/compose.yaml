@@ -1,0 +1,71 @@
+name: agent-hub
+x-isolated: &isolated
+    pull_policy: never
+    network_mode: none
+    init: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    user: "65534:65534"
+    read_only: true
+    working_dir: /work
+    tmpfs:
+      - /work:rw,noexec,nosuid,nodev,size=32m,mode=1777
+    pids_limit: 32
+    cpus: 1
+    mem_limit: 192m
+    memswap_limit: 192m
+    ulimits:
+      core: 0
+    logging:
+      driver: none
+    labels:
+      io.agenthub.role: sandbox
+    entrypoint: []
+services:
+  sandbox:
+    <<: *isolated
+    container_name: agent-hub-sandbox
+    image: python@sha256:2dafa4c95926379dcc636436837cce19e084c7c42cf65f141e011529febca06e
+    command: ["/usr/local/bin/python", "-I", "-S", "-B", "-c", "import os; assert os.getuid()==65534; assert os.getcwd()=='/work'; assert os.listdir('/sys/class/net')==['lo']"]
+  sandbox-node:
+    <<: *isolated
+    image: node@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400
+    environment:
+      HOME: /tmp
+    tmpfs:
+      - /work:rw,noexec,nosuid,nodev,size=32m,mode=1777
+      - /tmp:rw,noexec,nosuid,nodev,size=32m,mode=1777
+    command: [node, --version]
+  sandbox-npm:
+    <<: *isolated
+    image: node@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400
+    environment:
+      HOME: /tmp
+    tmpfs:
+      - /work:rw,noexec,nosuid,nodev,size=32m,mode=1777
+      - /tmp:rw,noexec,nosuid,nodev,size=32m,mode=1777
+    command: [npm, --version]
+  sandbox-java:
+    <<: *isolated
+    image: eclipse-temurin@sha256:c07bb82e004a166b5d3d63b84ad70e2e822f228505e2e0c0b8dfdc2890d22f13
+    environment:
+      HOME: /tmp
+    tmpfs:
+      - /work:rw,noexec,nosuid,nodev,size=32m,mode=1777
+      - /tmp:rw,noexec,nosuid,nodev,size=32m,mode=1777
+    pids_limit: 96
+    mem_limit: 512m
+    memswap_limit: 512m
+    command: [javac, --version]
+  sandbox-maven:
+    <<: *isolated
+    image: agent-hub-maven:3.9-jdk21-v1
+    environment:
+      HOME: /tmp
+    tmpfs:
+      - /work:rw,noexec,nosuid,nodev,size=32m,mode=1777
+      - /tmp:rw,noexec,nosuid,nodev,size=32m,mode=1777
+    pids_limit: 96
+    mem_limit: 512m
+    memswap_limit: 512m
+    command: [mvn, --version]
